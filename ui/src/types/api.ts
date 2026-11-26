@@ -390,7 +390,9 @@ export interface Cluster {
   updatedAt: string
   prometheusURL?: string
   prometheusUsername?: string
-  /** Whether a Prometheus password is stored. The secret itself is never returned. */
+  /** Whether a kubeconfig is stored. The secret itself is only returned by the on-demand secrets endpoint. */
+  configConfigured?: boolean
+  /** Whether a Prometheus password is stored. The secret itself is only returned by the on-demand secrets endpoint. */
   prometheusPasswordConfigured?: boolean
   error?: string
 }

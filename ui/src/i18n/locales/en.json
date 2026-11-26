@@ -896,7 +896,10 @@
       },
       "config": {
         "label": "Kubeconfig",
-        "editNote": "Leave empty to keep current configuration"
+        "editNote": "Leave empty to keep current configuration",
+        "reveal": "Show stored kubeconfig",
+        "hide": "Hide kubeconfig",
+        "hiddenPlaceholder": "The stored kubeconfig is hidden. Click the eye icon to view it."
       },
       "kubeconfig": {
         "placeholder": "Paste your kubeconfig content here..."
@@ -913,7 +916,12 @@
         "label": "Password",
         "placeholder": "Optional",
         "keepPlaceholder": "Leave empty to keep current password",
-        "help": "Optional. Fill in only when Prometheus is protected by HTTP basic auth. The stored password is never displayed; leave empty to keep the current one."
+        "reveal": "Show stored password",
+        "hide": "Hide password",
+        "help": "Optional. Fill in only when Prometheus is protected by HTTP basic auth. The stored password stays hidden until you click the eye icon; leave empty to keep the current one."
+      },
+      "secrets": {
+        "loadError": "Failed to load the stored secret. Please try again."
       },
       "enabled": {
         "label": "Enable Cluster"

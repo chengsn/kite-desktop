@@ -70,6 +70,7 @@ func registerAdminRoutes(r *gin.RouterGroup, cm *cluster.ClusterManager) {
 	clusterAPI.POST("/test", cm.TestClusterConnection)
 	clusterAPI.GET("/", cm.GetClusterList)
 	clusterAPI.POST("/", cm.CreateCluster)
+	clusterAPI.GET("/:id/secrets", cm.GetClusterSecrets)
 	clusterAPI.PUT("/:id", cm.UpdateCluster)
 	clusterAPI.DELETE("/:id", cm.DeleteCluster)
 

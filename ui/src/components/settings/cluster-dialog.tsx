@@ -1,14 +1,23 @@
-import { useMemo, useState } from 'react'
-import { IconEdit, IconInfoCircle, IconServer } from '@tabler/icons-react'
+import { useMemo, useRef, useState } from 'react'
+import {
+  IconEdit,
+  IconEye,
+  IconEyeOff,
+  IconInfoCircle,
+  IconServer,
+} from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 
 import { Cluster } from '@/types/api'
 import {
   ClusterConnectionTestResponse,
   ClusterCreateRequest,
+  ClusterSecrets,
   ClusterUpdateRequest,
+  fetchClusterSecrets,
 } from '@/lib/api'
 import { translateClusterConnectionError } from '@/lib/cluster-connection-errors'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -101,6 +110,21 @@ function ClusterDialogContent({
   const [testMessage, setTestMessage] = useState('')
   const [testedSignature, setTestedSignature] = useState<string | null>(null)
 
+  // Stored secrets stay out of the form until the user asks to see them.
+  const [storedSecrets, setStoredSecrets] = useState<ClusterSecrets | null>(
+    null
+  )
+  const secretsRequestRef = useRef<Promise<ClusterSecrets> | null>(null)
+  const [isLoadingSecrets, setIsLoadingSecrets] = useState(false)
+  const [secretsErrorField, setSecretsErrorField] = useState<
+    'config' | 'password' | null
+  >(null)
+  const [revealConfig, setRevealConfig] = useState(false)
+  const [revealPassword, setRevealPassword] = useState(false)
+  // Distinguishes a value pulled from storage (masked by default) from one the
+  // user typed or pasted, which must stay readable.
+  const [configFromStore, setConfigFromStore] = useState(false)
+
   const connectionSignature = useMemo(
     () =>
       JSON.stringify({
@@ -173,6 +197,87 @@ function ClusterDialogContent({
       [field]: value,
     }))
   }
+
+  const loadStoredSecrets = async (): Promise<ClusterSecrets | null> => {
+    if (!cluster?.id) {
+      return null
+    }
+    if (storedSecrets) {
+      return storedSecrets
+    }
+
+    setIsLoadingSecrets(true)
+    setSecretsErrorField(null)
+    try {
+      if (!secretsRequestRef.current) {
+        secretsRequestRef.current = fetchClusterSecrets(cluster.id)
+      }
+      const secrets = await secretsRequestRef.current
+      setStoredSecrets(secrets)
+      return secrets
+    } catch {
+      // Allow the next click to retry.
+      secretsRequestRef.current = null
+      return null
+    } finally {
+      setIsLoadingSecrets(false)
+    }
+  }
+
+  const handleToggleConfigReveal = async () => {
+    if (revealConfig) {
+      setRevealConfig(false)
+      return
+    }
+
+    if (
+      isEditMode &&
+      formData.config.trim() === '' &&
+      cluster?.configConfigured
+    ) {
+      const secrets = await loadStoredSecrets()
+      if (!secrets) {
+        setSecretsErrorField('config')
+        return
+      }
+      handleChange('config', secrets.config)
+      setConfigFromStore(true)
+    }
+
+    setRevealConfig(true)
+  }
+
+  const handleTogglePasswordReveal = async () => {
+    if (revealPassword) {
+      setRevealPassword(false)
+      return
+    }
+
+    if (
+      isEditMode &&
+      formData.prometheusPassword === '' &&
+      formData.prometheusPasswordConfigured
+    ) {
+      const secrets = await loadStoredSecrets()
+      if (!secrets) {
+        setSecretsErrorField('password')
+        return
+      }
+      handleChange('prometheusPassword', secrets.prometheusPassword)
+    }
+
+    setRevealPassword(true)
+  }
+
+  const canRevealStoredConfig = isEditMode && !!cluster?.configConfigured
+  const isConfigMasked =
+    canRevealStoredConfig &&
+    !revealConfig &&
+    configFromStore &&
+    formData.config !== ''
+  const canRevealPassword =
+    formData.prometheusPassword !== '' ||
+    (isEditMode && !!formData.prometheusPasswordConfigured)
 
   const handleTestConnection = async () => {
     if (!onTestConnection || !canTestConnection) {
@@ -286,10 +391,44 @@ function ClusterDialogContent({
 
         {!formData.inCluster && (
           <div className="space-y-2">
-            <Label htmlFor="cluster-config">
-              {t('clusterManagement.form.config.label', 'Kubeconfig')}
-              {!isEditMode && ' *'}
-            </Label>
+            <div className="flex items-center gap-1.5">
+              <Label htmlFor="cluster-config">
+                {t('clusterManagement.form.config.label', 'Kubeconfig')}
+                {!isEditMode && ' *'}
+              </Label>
+              {canRevealStoredConfig && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-6 w-6"
+                  onClick={() => void handleToggleConfigReveal()}
+                  disabled={isLoadingSecrets}
+                  aria-label={t(
+                    revealConfig
+                      ? 'clusterManagement.form.config.hide'
+                      : 'clusterManagement.form.config.reveal',
+                    revealConfig
+                      ? 'Hide kubeconfig'
+                      : 'Show stored kubeconfig'
+                  )}
+                  title={t(
+                    revealConfig
+                      ? 'clusterManagement.form.config.hide'
+                      : 'clusterManagement.form.config.reveal',
+                    revealConfig
+                      ? 'Hide kubeconfig'
+                      : 'Show stored kubeconfig'
+                  )}
+                >
+                  {revealConfig ? (
+                    <IconEyeOff className="h-4 w-4" />
+                  ) : (
+                    <IconEye className="h-4 w-4" />
+                  )}
+                </Button>
+              )}
+            </div>
             {isEditMode && (
               <p className="text-xs text-muted-foreground">
                 {t(
@@ -302,14 +441,30 @@ function ClusterDialogContent({
               id="cluster-config"
               value={formData.config}
               onChange={(e) => handleChange('config', e.target.value)}
-              placeholder={t(
-                'clusterManagement.form.kubeconfig.placeholder',
-                'Paste your kubeconfig content here...'
-              )}
+              placeholder={
+                canRevealStoredConfig && formData.config === ''
+                  ? t(
+                      'clusterManagement.form.config.hiddenPlaceholder',
+                      'The stored kubeconfig is hidden. Click the eye icon to view it.'
+                    )
+                  : t(
+                      'clusterManagement.form.kubeconfig.placeholder',
+                      'Paste your kubeconfig content here...'
+                    )
+              }
               rows={8}
-              className="text-sm"
+              className={cn('text-sm', isConfigMasked && 'blur-sm select-none')}
+              readOnly={isConfigMasked}
               required={!isEditMode && !formData.inCluster}
             />
+            {secretsErrorField === 'config' && (
+              <p className="text-xs text-destructive">
+                {t(
+                  'clusterManagement.form.secrets.loadError',
+                  'Failed to load the stored secret. Please try again.'
+                )}
+              </p>
+            )}
           </div>
         )}
 
@@ -400,14 +555,49 @@ function ClusterDialogContent({
                   >
                     {t(
                       'clusterManagement.form.prometheusPassword.help',
-                      'Optional. Fill in only when Prometheus is protected by HTTP basic auth. The stored password is never displayed; leave empty to keep the current one.'
+                      'Optional. Fill in only when Prometheus is protected by HTTP basic auth. The stored password stays hidden until you click the eye icon; leave empty to keep the current one.'
                     )}
                   </TooltipContent>
                 </Tooltip>
+                {canRevealPassword && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6"
+                    onClick={() => void handleTogglePasswordReveal()}
+                    disabled={
+                      isLoadingSecrets ||
+                      formData.prometheusUsername.trim() === ''
+                    }
+                    aria-label={t(
+                      revealPassword
+                        ? 'clusterManagement.form.prometheusPassword.hide'
+                        : 'clusterManagement.form.prometheusPassword.reveal',
+                      revealPassword
+                        ? 'Hide password'
+                        : 'Show stored password'
+                    )}
+                    title={t(
+                      revealPassword
+                        ? 'clusterManagement.form.prometheusPassword.hide'
+                        : 'clusterManagement.form.prometheusPassword.reveal',
+                      revealPassword
+                        ? 'Hide password'
+                        : 'Show stored password'
+                    )}
+                  >
+                    {revealPassword ? (
+                      <IconEyeOff className="h-4 w-4" />
+                    ) : (
+                      <IconEye className="h-4 w-4" />
+                    )}
+                  </Button>
+                )}
               </div>
               <Input
                 id="prometheus-password"
-                type="password"
+                type={revealPassword ? 'text' : 'password'}
                 value={formData.prometheusPassword}
                 onChange={(e) =>
                   handleChange('prometheusPassword', e.target.value)
@@ -426,6 +616,14 @@ function ClusterDialogContent({
                       )
                 }
               />
+              {secretsErrorField === 'password' && (
+                <p className="text-xs text-destructive">
+                  {t(
+                    'clusterManagement.form.secrets.loadError',
+                    'Failed to load the stored secret. Please try again.'
+                  )}
+                </p>
+              )}
             </div>
           </div>
         )}

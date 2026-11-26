@@ -27,6 +27,16 @@ vi.mock('react-i18next', async (importOriginal) => {
   }
 })
 
+vi.mock('@/lib/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/api')>()
+  return {
+    ...actual,
+    fetchClusterSecrets: vi.fn(),
+  }
+})
+
+import { fetchClusterSecrets } from '@/lib/api'
+
 import { ClusterDialog } from './cluster-dialog'
 
 beforeEach(() => {
@@ -37,6 +47,7 @@ beforeEach(() => {
   }
 
   vi.stubGlobal('ResizeObserver', ResizeObserverMock)
+  vi.mocked(fetchClusterSecrets).mockReset()
 })
 
 describe('ClusterDialog', () => {
@@ -309,5 +320,143 @@ describe('ClusterDialog', () => {
     await user.type(screen.getByLabelText('Password', { selector: 'input' }), '-changed')
 
     await waitFor(() => expect(addButton).toBeDisabled())
+  })
+
+  it('reveals the stored kubeconfig only after the eye icon is clicked', async () => {
+    const user = userEvent.setup()
+    vi.mocked(fetchClusterSecrets).mockResolvedValue({
+      config: 'apiVersion: v1\nkind: Config',
+      prometheusPassword: '',
+    })
+
+    render(
+      <ClusterDialog
+        open
+        cluster={{
+          id: 11,
+          name: 'prod',
+          description: '',
+          enabled: true,
+          inCluster: false,
+          isDefault: false,
+          createdAt: '',
+          updatedAt: '',
+          configConfigured: true,
+        }}
+        onOpenChange={() => {}}
+        onSubmit={() => {}}
+        onTestConnection={vi.fn()}
+      />
+    )
+
+    const configInput = screen.getByLabelText('Kubeconfig')
+    expect(configInput).toHaveValue('')
+    expect(configInput).toHaveAttribute(
+      'placeholder',
+      'The stored kubeconfig is hidden. Click the eye icon to view it.'
+    )
+    expect(fetchClusterSecrets).not.toHaveBeenCalled()
+
+    await user.click(
+      screen.getByRole('button', { name: 'Show stored kubeconfig' })
+    )
+
+    await waitFor(() =>
+      expect(configInput).toHaveValue('apiVersion: v1\nkind: Config')
+    )
+    expect(fetchClusterSecrets).toHaveBeenCalledWith(11)
+    expect(configInput).not.toHaveAttribute('readonly')
+
+    await user.click(screen.getByRole('button', { name: 'Hide kubeconfig' }))
+
+    expect(configInput).toHaveAttribute('readonly')
+    expect(configInput).toHaveClass('blur-sm')
+  })
+
+  it('reveals the stored Prometheus password on demand and masks it again', async () => {
+    const user = userEvent.setup()
+    vi.mocked(fetchClusterSecrets).mockResolvedValue({
+      config: '',
+      prometheusPassword: 's3cret',
+    })
+
+    render(
+      <ClusterDialog
+        open
+        cluster={{
+          id: 12,
+          name: 'prod',
+          description: '',
+          enabled: true,
+          inCluster: false,
+          isDefault: false,
+          createdAt: '',
+          updatedAt: '',
+          prometheusURL: 'https://prometheus.example.com',
+          prometheusUsername: 'admin',
+          prometheusPasswordConfigured: true,
+        }}
+        onOpenChange={() => {}}
+        onSubmit={() => {}}
+        onTestConnection={vi.fn()}
+      />
+    )
+
+    const passwordInput = screen.getByLabelText('Password', {
+      selector: 'input',
+    })
+    expect(passwordInput).toHaveValue('')
+    expect(passwordInput).toHaveAttribute('type', 'password')
+
+    await user.click(
+      screen.getByRole('button', { name: 'Show stored password' })
+    )
+
+    await waitFor(() => expect(passwordInput).toHaveValue('s3cret'))
+    expect(passwordInput).toHaveAttribute('type', 'text')
+
+    await user.click(screen.getByRole('button', { name: 'Hide password' }))
+
+    expect(passwordInput).toHaveAttribute('type', 'password')
+    expect(passwordInput).toHaveValue('s3cret')
+  })
+
+  it('keeps the secret hidden and reports an error when loading fails', async () => {
+    const user = userEvent.setup()
+    vi.mocked(fetchClusterSecrets).mockRejectedValue(new Error('boom'))
+
+    render(
+      <ClusterDialog
+        open
+        cluster={{
+          id: 13,
+          name: 'prod',
+          description: '',
+          enabled: true,
+          inCluster: false,
+          isDefault: false,
+          createdAt: '',
+          updatedAt: '',
+          configConfigured: true,
+        }}
+        onOpenChange={() => {}}
+        onSubmit={() => {}}
+        onTestConnection={vi.fn()}
+      />
+    )
+
+    await user.click(
+      screen.getByRole('button', { name: 'Show stored kubeconfig' })
+    )
+
+    await waitFor(() =>
+      expect(
+        screen.getByText('Failed to load the stored secret. Please try again.')
+      ).toBeInTheDocument()
+    )
+    expect(screen.getByLabelText('Kubeconfig')).toHaveValue('')
+    expect(
+      screen.getByRole('button', { name: 'Show stored kubeconfig' })
+    ).toBeInTheDocument()
   })
 })

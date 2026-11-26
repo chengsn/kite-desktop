@@ -485,6 +485,7 @@
   - `pkg/cluster/`
 - 说明
   - 包含集群增删改查、导入 kubeconfig、测试连通性。
+  - 已保存的 Kubeconfig / Prometheus 密码不会随集群列表返回；编辑弹窗点击眼睛图标时才调用 `GET /api/v1/admin/clusters/:id/secrets` 按需读取。
 
 ### 模板管理 Templates
 

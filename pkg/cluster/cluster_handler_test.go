@@ -442,6 +442,78 @@ func TestGetClusterListNeverReturnsPrometheusPassword(t *testing.T) {
 	if _, ok := response[0]["prometheusPassword"]; ok {
 		t.Fatalf("response must not contain a prometheusPassword field")
 	}
+	if got := response[0]["configConfigured"]; got != false {
+		t.Fatalf("configConfigured = %v, want false", got)
+	}
+	if got := response[0]["config"]; got != "" {
+		t.Fatalf("config = %v, want an empty string", got)
+	}
+}
+
+func TestGetClusterSecretsReturnsStoredSecretsOnDemand(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	restoreDB := useClusterManagerTestDB(t)
+	defer restoreDB()
+
+	cluster := &model.Cluster{
+		Name:               "demo",
+		Config:             model.SecretString("apiVersion: v1\nclusters: []"),
+		PrometheusURL:      "http://prometheus.example.com",
+		PrometheusUsername: "admin",
+		PrometheusPassword: "s3cret",
+		Enable:             true,
+	}
+	if err := model.AddCluster(cluster); err != nil {
+		t.Fatalf("add cluster: %v", err)
+	}
+
+	recorder := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(recorder)
+	ctx.Params = gin.Params{{Key: "id", Value: strconv.FormatUint(uint64(cluster.ID), 10)}}
+	ctx.Request = httptest.NewRequest(
+		http.MethodGet,
+		"/api/v1/admin/clusters/"+strconv.FormatUint(uint64(cluster.ID), 10)+"/secrets",
+		nil,
+	)
+
+	(&ClusterManager{}).GetClusterSecrets(ctx)
+
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", recorder.Code, http.StatusOK)
+	}
+	if got := recorder.Header().Get("Cache-Control"); got != "no-store" {
+		t.Fatalf("Cache-Control = %q, want %q", got, "no-store")
+	}
+
+	var response map[string]string
+	if err := json.Unmarshal(recorder.Body.Bytes(), &response); err != nil {
+		t.Fatalf("unmarshal response: %v", err)
+	}
+	if got := response["config"]; got != "apiVersion: v1\nclusters: []" {
+		t.Fatalf("config = %q, want the stored kubeconfig", got)
+	}
+	if got := response["prometheusPassword"]; got != "s3cret" {
+		t.Fatalf("prometheusPassword = %q, want the stored password", got)
+	}
+}
+
+func TestGetClusterSecretsNotFound(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	restoreDB := useClusterManagerTestDB(t)
+	defer restoreDB()
+
+	recorder := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(recorder)
+	ctx.Params = gin.Params{{Key: "id", Value: "424242"}}
+	ctx.Request = httptest.NewRequest(http.MethodGet, "/api/v1/admin/clusters/424242/secrets", nil)
+
+	(&ClusterManager{}).GetClusterSecrets(ctx)
+
+	if recorder.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want %d", recorder.Code, http.StatusNotFound)
+	}
 }
 
 func TestTestClusterConnectionReusesStoredPrometheusCredentials(t *testing.T) {

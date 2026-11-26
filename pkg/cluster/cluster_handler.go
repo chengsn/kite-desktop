@@ -133,6 +133,7 @@ func (cm *ClusterManager) GetClusterList(c *gin.Context) {
 			"prometheusURL":                cluster.PrometheusURL,
 			"prometheusUsername":           cluster.PrometheusUsername,
 			"prometheusPasswordConfigured": string(cluster.PrometheusPassword) != "",
+			"configConfigured":             string(cluster.Config) != "",
 			"config":                       "",
 		}
 
@@ -147,6 +148,33 @@ func (cm *ClusterManager) GetClusterList(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, result)
+}
+
+// GetClusterSecrets returns the stored credentials for a single cluster. The
+// list endpoint stays free of secret material; the UI calls this only after the
+// user explicitly asks to reveal a field.
+func (cm *ClusterManager) GetClusterSecrets(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid cluster id"})
+		return
+	}
+
+	cluster, err := model.GetClusterByID(uint(id))
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "cluster not found"})
+		} else {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		}
+		return
+	}
+
+	c.Header("Cache-Control", "no-store")
+	c.JSON(http.StatusOK, gin.H{
+		"config":             string(cluster.Config),
+		"prometheusPassword": string(cluster.PrometheusPassword),
+	})
 }
 
 func (cm *ClusterManager) CreateCluster(c *gin.Context) {

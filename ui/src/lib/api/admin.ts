@@ -35,6 +35,11 @@ export interface ClusterConnectionTestResponse {
   version?: string
 }
 
+export interface ClusterSecrets {
+  config: string
+  prometheusPassword: string
+}
+
 const clusterConnectionTestTimeoutMs = 15_000
 
 // Get cluster list for management
@@ -48,6 +53,12 @@ export const useClusterList = (options?: { staleTime?: number }) => {
     queryFn: fetchClusterList,
     staleTime: options?.staleTime || 30000, // 30 seconds cache
   })
+}
+
+// Fetch the stored credentials for a cluster. Only called when the user
+// explicitly reveals a field; the list endpoint never carries secrets.
+export const fetchClusterSecrets = (id: number): Promise<ClusterSecrets> => {
+  return fetchAPI<ClusterSecrets>(`/admin/clusters/${id}/secrets`)
 }
 
 // Create cluster
