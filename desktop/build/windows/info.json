@@ -8,7 +8,7 @@
 			"CompanyName": "Kite",
 			"FileDescription": "Modern Kubernetes Desktop Dashboard",
 			"LegalCopyright": "(c) 2026, Kite",
-			"ProductName": "Kite",
+			"ProductName": "kite-desktop",
 			"Comments": "Kite desktop application"
 		}
 	}

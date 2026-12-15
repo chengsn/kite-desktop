@@ -33,6 +33,11 @@ var desktopTrayIcon []byte
 var desktopMacAppIcon []byte
 
 const (
+	desktopProductIdentifier = "io.kite.kite-desktop"
+	desktopAppName           = "Kite Desktop"
+)
+
+const (
 	aiChatToggleEvent      = "kite:ai-chat-toggle"
 	pageFindOpenEvent      = "kite:page-find-open"
 	pageFindNextEvent      = "kite:page-find-next"
@@ -118,13 +123,13 @@ func resolveDesktopPaths() (desktopPaths, error) {
 		return desktopPaths{}, err
 	}
 
-	dataDir := filepath.Join(baseDir, "Kite")
+	dataDir := filepath.Join(baseDir, "kite-desktop")
 	return desktopPaths{
 		DataDir:         dataDir,
 		LogsDir:         filepath.Join(dataDir, "logs"),
 		CacheDir:        filepath.Join(dataDir, "cache"),
 		TempDir:         filepath.Join(dataDir, "tmp"),
-		DBPath:          filepath.Join(dataDir, "kite.db"),
+		DBPath:          filepath.Join(dataDir, "kite-desktop.db"),
 		WindowStatePath: filepath.Join(dataDir, "window-state.json"),
 		UpdateStatePath: filepath.Join(dataDir, "update-state.json"),
 	}, nil
@@ -199,10 +204,10 @@ func newDesktopHost(app *application.App, baseURL string, paths desktopPaths) *d
 }
 
 func desktopSingleInstanceOptions(onSecondLaunch func()) *application.SingleInstanceOptions {
-	encryptionKey := sha256.Sum256([]byte("io.kite.desktop"))
+	encryptionKey := sha256.Sum256([]byte(desktopProductIdentifier))
 
 	return &application.SingleInstanceOptions{
-		UniqueID:      "io.kite.desktop",
+		UniqueID:      desktopProductIdentifier,
 		EncryptionKey: encryptionKey,
 		OnSecondInstanceLaunch: func(data application.SecondInstanceData) {
 			if onSecondLaunch != nil {
@@ -229,7 +234,7 @@ func (h *desktopHost) capabilities() desktopCapabilities {
 func (h *desktopHost) mainWindowOptions() application.WebviewWindowOptions {
 	opts := desktopWindowOptions(application.WebviewWindowOptions{
 		Name:           mainWindowName,
-		Title:          "Kite",
+		Title:          desktopAppName,
 		Width:          1480,
 		Height:         960,
 		MinWidth:       1100,
@@ -815,7 +820,7 @@ func (h *desktopHost) openAISidecar(targetURL string, width, height, minWidth, m
 	h.aiSide = side
 
 	if sidecar, ok := h.getAISidecar(); ok {
-		sidecar.SetTitle("Kite")
+		sidecar.SetTitle(desktopAppName)
 		sidecar.SetMinSize(minWidth, minHeight)
 		if screen, err := h.mainWindow.GetScreen(); err == nil && screen != nil {
 			sidecar.SetBounds(denormalizeWindowBounds(bounds, screen))
@@ -836,7 +841,7 @@ func (h *desktopHost) openAISidecar(targetURL string, width, height, minWidth, m
 
 	sidecarOptions := desktopWindowOptions(application.WebviewWindowOptions{
 		Name:            aiSidecarWindowName,
-		Title:           "Kite",
+		Title:           desktopAppName,
 		URL:             targetURL,
 		Width:           initialBounds.Width,
 		Height:          initialBounds.Height,
@@ -949,7 +954,7 @@ func (h *desktopHost) copyToClipboard(text string) error {
 
 func (h *desktopHost) appInfo() desktopAppInfoResponse {
 	return desktopAppInfoResponse{
-		Name:      "Kite",
+		Name:      desktopAppName,
 		Runtime:   common.AppRuntime,
 		Version:   kiteversion.Version,
 		BuildDate: kiteversion.BuildDate,
@@ -1006,7 +1011,7 @@ func (h *desktopHost) importKubeconfigFromDialog() error {
 		dialog.SetDirectory(defaultDir)
 	}
 	dialog.SetTitle("Import kubeconfig")
-	dialog.SetMessage("Select a kubeconfig file to import into Kite")
+	dialog.SetMessage("Select a kubeconfig file to import into " + desktopAppName)
 	dialog.SetButtonText("Import")
 	dialog.AddFilter("Kubeconfig", "*.yaml;*.yml;*.config")
 	if h.mainWindow != nil {
@@ -1084,8 +1089,8 @@ func (h *desktopHost) showErrorDialog(title, message string) {
 
 func buildApplicationMenu(h *desktopHost, devMode bool) *application.Menu {
 	menu := application.NewMenu()
-	appMenu := menu.AddSubmenu("Kite")
-	appMenu.Add("About Kite").OnClick(func(ctx *application.Context) {
+	appMenu := menu.AddSubmenu(desktopAppName)
+	appMenu.Add("About " + desktopAppName).OnClick(func(ctx *application.Context) {
 		if h == nil {
 			return
 		}
@@ -1250,7 +1255,7 @@ func (h *desktopHost) setupApplicationMenu() {
 
 func buildTrayMenu(h *desktopHost) *application.Menu {
 	menu := application.NewMenu()
-	menu.Add("Show Kite").OnClick(func(ctx *application.Context) {
+	menu.Add("Show " + desktopAppName).OnClick(func(ctx *application.Context) {
 		if h == nil {
 			return
 		}
@@ -1268,7 +1273,7 @@ func buildTrayMenu(h *desktopHost) *application.Menu {
 		}
 		h.navigate(settingsDesktopRoute)
 	})
-	menu.Add("About Kite").OnClick(func(ctx *application.Context) {
+	menu.Add("About " + desktopAppName).OnClick(func(ctx *application.Context) {
 		if h == nil {
 			return
 		}
@@ -1312,7 +1317,7 @@ func buildTrayMenu(h *desktopHost) *application.Menu {
 
 func (h *desktopHost) setupSystemTray() {
 	tray := h.app.SystemTray.New()
-	tray.SetTooltip("Kite")
+	tray.SetTooltip(desktopAppName)
 
 	if runtime.GOOS == "darwin" {
 		tray.SetTemplateIcon(icons.SystrayMacTemplate)

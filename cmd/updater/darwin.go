@@ -44,7 +44,7 @@ func applyPlatformUpdate(packagePath, targetPath, relaunchPath string) error {
 
 func prepareDarwinSourceApp(packagePath string) (string, func(), error) {
 	lowerPath := strings.ToLower(packagePath)
-	tempDir, err := os.MkdirTemp("", "kite-updater-*")
+	tempDir, err := os.MkdirTemp("", "kite-desktop-updater-*")
 	if err != nil {
 		return "", nil, err
 	}

@@ -2,8 +2,8 @@
 set -e
 
 # Build configuration
-APP_NAME="kite"
-BUNDLE_ID="io.kite.desktop"
+APP_NAME="kite-desktop"
+BUNDLE_ID="io.kite.kite-desktop"
 VERSION="0.1.0"
 BUILD_NUMBER="0.1.0"
 BUILD_DIR="build/ios"

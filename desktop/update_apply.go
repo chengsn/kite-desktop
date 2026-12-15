@@ -87,13 +87,13 @@ func installedUpdaterPath() (string, error) {
 		appBundle := currentDarwinAppBundlePath(executablePath)
 		if appBundle != "" {
 			candidates = append(candidates,
-				filepath.Join(appBundle, "Contents", "Resources", "kite-updater"),
-				filepath.Join(appBundle, "Contents", "MacOS", "kite-updater"),
+				filepath.Join(appBundle, "Contents", "Resources", "kite-desktop-updater"),
+				filepath.Join(appBundle, "Contents", "MacOS", "kite-desktop-updater"),
 			)
 		}
-		candidates = append(candidates, filepath.Join(filepath.Dir(executablePath), "kite-updater"))
+		candidates = append(candidates, filepath.Join(filepath.Dir(executablePath), "kite-desktop-updater"))
 	case "windows":
-		candidates = append(candidates, filepath.Join(filepath.Dir(executablePath), "kite-updater.exe"))
+		candidates = append(candidates, filepath.Join(filepath.Dir(executablePath), "kite-desktop-updater.exe"))
 	default:
 		return "", fmt.Errorf("unsupported platform: %s", runtime.GOOS)
 	}

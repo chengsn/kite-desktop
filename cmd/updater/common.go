@@ -33,5 +33,5 @@ func updaterLogPath() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(cacheDir, "Kite", "updater.log"), nil
+	return filepath.Join(cacheDir, "kite-desktop", "updater.log"), nil
 }

@@ -83,7 +83,7 @@ Response shape:
 
 ```json
 {
-  "name": "Kite",
+  "name": "Kite Desktop",
   "runtime": "desktop-local",
   "version": "v0.0.0",
   "buildDate": "2026-04-04T00:00:00Z",
@@ -126,11 +126,11 @@ Reveals a local path by opening its containing directory.
 
 ### `POST /api/desktop/open-config-dir`
 
-Opens the resolved Kite config directory.
+Opens the resolved Kite Desktop config directory.
 
 ### `POST /api/desktop/open-logs-dir`
 
-Opens the resolved Kite logs directory.
+Opens the resolved Kite Desktop logs directory.
 
 ### `POST /api/desktop/window/focus`
 
@@ -185,11 +185,11 @@ Desktop-sensitive actions must go through `ui/src/lib/desktop.ts`, including:
 
 Desktop host ensures these directories exist before runtime boot:
 
-- `Kite/`
-- `Kite/logs/`
-- `Kite/cache/`
-- `Kite/tmp/`
+- `kite-desktop/`
+- `kite-desktop/logs/`
+- `kite-desktop/cache/`
+- `kite-desktop/tmp/`
 
 Default SQLite path:
 
-- `Kite/kite.db`
+- `kite-desktop/kite-desktop.db`

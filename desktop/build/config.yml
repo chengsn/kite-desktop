@@ -6,8 +6,8 @@ version: '3'
 # This information is used to generate the build assets.
 info:
   companyName: "Kite" # The name of the company
-  productName: "Kite" # The name of the application
-  productIdentifier: "io.kite.desktop" # The unique product identifier
+  productName: "kite-desktop" # The name of the application
+  productIdentifier: "io.kite.kite-desktop" # The unique product identifier
   description: "Modern Kubernetes Desktop Dashboard" # The application description
   copyright: "(c) 2026, Kite" # Copyright text
   comments: "Kite desktop application" # Comments

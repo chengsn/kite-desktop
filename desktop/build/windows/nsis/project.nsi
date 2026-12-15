@@ -87,7 +87,7 @@ Section
     SetOutPath $INSTDIR
     
     !insertmacro wails.files
-    File "..\..\..\bin\kite-updater.exe"
+    File "..\..\..\bin\kite-desktop-updater.exe"
 
     CreateShortcut "$SMPROGRAMS\${INFO_PRODUCTNAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"
     CreateShortCut "$DESKTOP\${INFO_PRODUCTNAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"

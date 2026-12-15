@@ -48,7 +48,7 @@ func main() {
 	var host *desktopHost
 
 	appOptions := application.Options{
-		Name:        "Kite",
+		Name:        "Kite Desktop",
 		Description: "Modern Kubernetes Dashboard",
 		Icon:        desktopApplicationIcon(),
 		Assets: application.AssetOptions{

@@ -8,15 +8,15 @@
         AllowPromptForPassword="false">
     </Settings>
     <Installer
-        Path="kite"
+        Path="kite-desktop"
         Arguments=""
-        InstallLocation="C:\Program Files\Kite\Kite">
+        InstallLocation="C:\Program Files\Kite\kite-desktop">
     </Installer>
     <PackageInformation
-        PackageName="io.kite.desktop"
-        PackageDisplayName="Kite"
+        PackageName="io.kite.kite-desktop"
+        PackageDisplayName="kite-desktop"
         PublisherName="CN=Kite"
-        PublisherDisplayName="Kite"
+        PublisherDisplayName="kite-desktop"
         Version="0.1.0.0"
         PackageDescription="Modern Kubernetes Desktop Dashboard">
         <Capabilities>
@@ -25,10 +25,10 @@
         </Capabilities>
         <Applications>
             <Application
-                Id="io.kite.desktop"
+                Id="io.kite.kite-desktop"
                 Description="Modern Kubernetes Desktop Dashboard"
-                DisplayName="Kite"
-                ExecutableName="kite"
+                DisplayName="kite-desktop"
+                ExecutableName="kite-desktop"
                 EntryPoint="Windows.FullTrustApplication">
                 
             </Application>
@@ -41,7 +41,7 @@
         </Dependencies>
         <Properties>
             <Framework>false</Framework>
-            <DisplayName>Kite</DisplayName>
+            <DisplayName>kite-desktop</DisplayName>
             <PublisherDisplayName>Kite</PublisherDisplayName>
             <Description>Modern Kubernetes Desktop Dashboard</Description>
             <Logo>Assets\AppIcon.png</Logo>

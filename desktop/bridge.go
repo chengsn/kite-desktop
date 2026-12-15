@@ -848,7 +848,7 @@ func (d *desktopBridge) openInternalWindow(targetURL string, req openURLRequest)
 	index := d.windowIndex.Add(1)
 	title := req.Title
 	if title == "" {
-		title = "Kite"
+		title = desktopAppName
 	}
 
 	width := req.Width

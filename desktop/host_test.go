@@ -164,8 +164,8 @@ func TestNormalizeAndDenormalizeWindowBounds(t *testing.T) {
 
 func TestBuildApplicationMenuIncludesEditMenu(t *testing.T) {
 	menu := buildApplicationMenu(nil, false)
-	if menu.FindByLabel("About Kite") == nil {
-		t.Fatal("expected application menu to include About Kite entry")
+	if menu.FindByLabel("About Kite Desktop") == nil {
+		t.Fatal("expected application menu to include About Kite Desktop entry")
 	}
 	if menu.FindByLabel("Preferences") == nil {
 		t.Fatal("expected application menu to include Preferences entry")
@@ -221,8 +221,8 @@ func TestBuildApplicationMenuIncludesEditMenu(t *testing.T) {
 
 func TestBuildTrayMenuIncludesDesktopNavigationEntries(t *testing.T) {
 	menu := buildTrayMenu(nil)
-	if menu.FindByLabel("Show Kite") == nil {
-		t.Fatal("expected tray menu to include Show Kite entry")
+	if menu.FindByLabel("Show Kite Desktop") == nil {
+		t.Fatal("expected tray menu to include Show Kite Desktop entry")
 	}
 	if menu.FindByLabel("Settings") == nil {
 		t.Fatal("expected tray menu to include Settings entry")
@@ -230,8 +230,8 @@ func TestBuildTrayMenuIncludesDesktopNavigationEntries(t *testing.T) {
 	if menu.FindByLabel("Desktop Settings") == nil {
 		t.Fatal("expected tray menu to include Desktop Settings entry")
 	}
-	if menu.FindByLabel("About Kite") == nil {
-		t.Fatal("expected tray menu to include About Kite entry")
+	if menu.FindByLabel("About Kite Desktop") == nil {
+		t.Fatal("expected tray menu to include About Kite Desktop entry")
 	}
 }
 
@@ -327,7 +327,7 @@ func TestDesktopHostDownloadUpdateCreatesReadyState(t *testing.T) {
 		LogsDir:         filepath.Join(baseDir, "logs"),
 		CacheDir:        filepath.Join(baseDir, "cache"),
 		TempDir:         filepath.Join(baseDir, "tmp"),
-		DBPath:          filepath.Join(baseDir, "kite.db"),
+		DBPath:          filepath.Join(baseDir, "kite-desktop.db"),
 		WindowStatePath: filepath.Join(baseDir, "window-state.json"),
 		UpdateStatePath: filepath.Join(baseDir, "update-state.json"),
 	}
@@ -401,7 +401,7 @@ func TestNewDesktopHostClearsAppliedReadyStateOnStartup(t *testing.T) {
 		LogsDir:         filepath.Join(baseDir, "logs"),
 		CacheDir:        filepath.Join(baseDir, "cache"),
 		TempDir:         filepath.Join(baseDir, "tmp"),
-		DBPath:          filepath.Join(baseDir, "kite.db"),
+		DBPath:          filepath.Join(baseDir, "kite-desktop.db"),
 		WindowStatePath: filepath.Join(baseDir, "window-state.json"),
 		UpdateStatePath: filepath.Join(baseDir, "update-state.json"),
 	}

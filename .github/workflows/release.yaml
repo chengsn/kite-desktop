@@ -185,26 +185,26 @@ jobs:
           cd desktop
           wails3 task darwin:package ARCH=${{ matrix.arch }}
           cd bin
-          APP_PATH="kite.app"
+          APP_PATH="kite-desktop.app"
           if [[ ! -d "${APP_PATH}" ]]; then
             echo "missing ${APP_PATH}" >&2
             exit 1
           fi
           ditto -c -k --sequesterRsrc --keepParent \
             "${APP_PATH}" \
-            "Kite-${{ needs.prepare.outputs.tag_name }}-${{ matrix.update_suffix }}"
+            "kite-desktop-${{ needs.prepare.outputs.tag_name }}-${{ matrix.update_suffix }}"
           create-dmg \
-            --volname "Kite Installer" \
+            --volname "kite-desktop Installer" \
             --window-pos 200 120 \
             --window-size 800 400 \
             --icon-size 100 \
-            --icon "kite.app" 200 190 \
-            --hide-extension "kite.app" \
+            --icon "kite-desktop.app" 200 190 \
+            --hide-extension "kite-desktop.app" \
             --app-drop-link 600 185 \
-            "Kite-${{ needs.prepare.outputs.tag_name }}-${{ matrix.package_suffix }}" \
+            "kite-desktop-${{ needs.prepare.outputs.tag_name }}-${{ matrix.package_suffix }}" \
             "${APP_PATH}"
-          mv "Kite-${{ needs.prepare.outputs.tag_name }}-${{ matrix.update_suffix }}" ../../release-assets/
-          mv "Kite-${{ needs.prepare.outputs.tag_name }}-${{ matrix.package_suffix }}" ../../release-assets/
+          mv "kite-desktop-${{ needs.prepare.outputs.tag_name }}-${{ matrix.update_suffix }}" ../../release-assets/
+          mv "kite-desktop-${{ needs.prepare.outputs.tag_name }}-${{ matrix.package_suffix }}" ../../release-assets/
 
       - name: Build Windows installer
         if: ${{ matrix.platform == 'windows' }}
@@ -213,12 +213,12 @@ jobs:
           New-Item -ItemType Directory -Force -Path release-assets | Out-Null
           Set-Location desktop
           wails3 task windows:create:nsis:installer ARCH=${{ matrix.arch }}
-          $source = "bin/kite-${{ matrix.arch }}-installer.exe"
+          $source = "bin/kite-desktop-${{ matrix.arch }}-installer.exe"
           if (!(Test-Path $source)) {
             Write-Error "missing installer: $source"
             exit 1
           }
-          Copy-Item -LiteralPath $source -Destination "../release-assets/Kite-${{ needs.prepare.outputs.tag_name }}-${{ matrix.package_suffix }}" -Force
+          Copy-Item -LiteralPath $source -Destination "../release-assets/kite-desktop-${{ needs.prepare.outputs.tag_name }}-${{ matrix.package_suffix }}" -Force
 
       - name: Upload desktop artifacts
         uses: actions/upload-artifact@v4
@@ -284,12 +284,12 @@ jobs:
             echo
             echo '| Platform | Architecture | Package | Download |'
             echo '| --- | --- | --- | --- |'
-            emit_row "Windows" "x64" "Installer" "Kite-${TAG_NAME}-windows-amd64-installer.exe"
-            emit_row "Windows" "ARM64" "Installer" "Kite-${TAG_NAME}-windows-arm64-installer.exe"
+            emit_row "Windows" "x64" "Installer" "kite-desktop-${TAG_NAME}-windows-amd64-installer.exe"
+            emit_row "Windows" "ARM64" "Installer" "kite-desktop-${TAG_NAME}-windows-arm64-installer.exe"
             # macOS zip assets are published for in-app update checks and should
             # not be shown in the public manual download table.
-            emit_row "macOS" "Intel" "DMG" "Kite-${TAG_NAME}-macos-intel.dmg"
-            emit_row "macOS" "Apple Silicon" "DMG" "Kite-${TAG_NAME}-macos-apple-silicon.dmg"
+            emit_row "macOS" "Intel" "DMG" "kite-desktop-${TAG_NAME}-macos-intel.dmg"
+            emit_row "macOS" "Apple Silicon" "DMG" "kite-desktop-${TAG_NAME}-macos-apple-silicon.dmg"
             echo
             if [[ -f release-assets/SHA256SUMS ]]; then
               echo '## Checksums'
